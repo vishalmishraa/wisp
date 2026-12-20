@@ -36,7 +36,7 @@ jobs:
           ditto -x -k dist/Wisp.zip target/unpacked
           codesign --verify --strict target/unpacked/Wisp.app
           diff -r dist/Wisp.app target/unpacked/Wisp.app
-          lipo -verify_arch arm64 dist/Wisp.app/Contents/MacOS/Wisp
+          lipo dist/Wisp.app/Contents/MacOS/Wisp -verify_arch arm64
           cd dist
           shasum -a 256 Wisp.dmg Wisp.pkg Wisp.zip > SHA256SUMS
           wc -c Wisp.dmg Wisp.pkg Wisp.zip
