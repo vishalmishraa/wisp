@@ -1,0 +1,29 @@
+#!/bin/sh
+# Keep the package, app and public tag in sync. Only stable X.Y.Z releases.
+set -eu
+cd "$(dirname "$0")/.."
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+plist=macos/Info.plist
+if [ "$#" -eq 1 ]; then
+    next=$1
+    printf '%s\n' "$next" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || {
+        echo "Expected a version like 0.3.0" >&2; exit 1;
+    }
+    if [ "$next" != "$version" ]; then
+        number=$(plutil -extract CFBundleVersion raw "$plist")
+        sed -i '' "s/^version = .*/version = \"$next\"/" Cargo.toml
+        plutil -replace CFBundleShortVersionString -string "$next" "$plist"
+        plutil -replace CFBundleVersion -string "$((number+1))" "$plist"
+        scripts/cargo generate-lockfile --offline
+        version=$next
+    fi
+elif [ "$#" -ne 0 ]; then
+    echo "Usage: scripts/version [X.Y.Z]" >&2; exit 1
+fi
+test "$version" = "$(plutil -extract CFBundleShortVersionString raw "$plist")" || {
+    echo "Cargo.toml and Info.plist versions differ" >&2; exit 1;
+}
+if [ "${GITHUB_REF_TYPE:-}" = tag ] && [ "${GITHUB_REF_NAME:-}" != "v$version" ]; then
+    echo "Expected tag v$version" >&2; exit 1
+fi
+echo "Wisp v$version"

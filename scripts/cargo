@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if [ -x .tools/rust/bin/cargo ]; then
+    export PATH="$PWD/.tools/rust/bin:$PATH" CARGO_HOME="$PWD/.tools/cache"
+fi
+export MACOSX_DEPLOYMENT_TARGET=13.0
+exec cargo "$@"

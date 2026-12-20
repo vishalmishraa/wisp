@@ -1,0 +1,66 @@
+#!/bin/sh
+# Package the already-built app so the installers match the tested binary.
+set -eu
+cd "$(dirname "$0")/.."
+app=dist/Wisp.app
+codesign --verify --strict "$app"
+version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
+arch=$(lipo -archs "$app/Contents/MacOS/Wisp" | tr ' ' ',')
+mkdir -p target
+work=$(mktemp -d "$PWD/target/package.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/root" "$work/resources"
+ditto --norsrc "$app" "$work/root/Wisp.app"
+
+# Use a fixed installation destination. An upgrade must never follow
+# another copy of the bundle into the build directory or a backup.
+pkgbuild --analyze --root "$work/root" "$work/components.plist"
+plutil -replace 0.BundleIsRelocatable -bool NO "$work/components.plist"
+pkgbuild --root "$work/root" --component-plist "$work/components.plist" \
+    --install-location /Applications --identifier local.wisp.player.pkg \
+    --version "$version" "$work/Player.pkg"
+cat > "$work/resources/Welcome.html" <<HTML
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8">
+<style>
+:root { color-scheme: light dark }
+body { font: 14px -apple-system, sans-serif; line-height: 1.5; padding: 8px }
+h1 { font-size: 25px; letter-spacing: -0.5px; margin: 0 }
+small { opacity: 0.75 }
+</style></head>
+<body><h1>Wisp</h1><small>Video player &nbsp; · &nbsp; Version $version</small>
+<p>This installer places Wisp in your Applications folder. Quit Wisp first if it’s already open.</p>
+<p>Once installed, open Wisp and drop in a video or paste a link. Press <b>⌘P</b> to switch to Picture in Picture.</p>
+</body></html>
+HTML
+cat > "$work/Distribution.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="1">
+    <title>Wisp</title>
+    <welcome file="Welcome.html"/>
+    <options customize="never" require-scripts="false" hostArchitectures="$arch"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check><allowed-os-versions><os-version min="$minimum"/></allowed-os-versions></volume-check>
+    <choices-outline><line choice="player"/></choices-outline>
+    <choice id="player" visible="false" title="Wisp">
+        <pkg-ref id="local.wisp.player.pkg"/>
+    </choice>
+    <pkg-ref id="local.wisp.player.pkg" version="$version" onConclusion="none">Player.pkg</pkg-ref>
+</installer-gui-script>
+XML
+productbuild --distribution "$work/Distribution.xml" --resources "$work/resources" \
+    --package-path "$work" "$work/Wisp.pkg"
+pkgutil --expand-full "$work/Wisp.pkg" "$work/expanded"
+payload="$work/expanded/Player.pkg/Payload/Wisp.app"
+codesign --verify --strict "$payload"
+diff -r "$app" "$payload"
+
+# Build HFS+ directly from a folder, with no writable volume to mount.
+ln -s /Applications "$work/root/Applications"
+hdiutil makehybrid -quiet -hfs -hfs-volume-name Wisp -hfs-openfolder "$work/root" \
+    -o "$work/drag.dmg" "$work/root"
+hdiutil convert -quiet "$work/drag.dmg" -format UDZO -o "$work/Wisp.dmg"
+hdiutil verify "$work/Wisp.dmg"
+mv "$work/Wisp.dmg" "$work/Wisp.pkg" dist/
+wc -c dist/Wisp.pkg dist/Wisp.dmg

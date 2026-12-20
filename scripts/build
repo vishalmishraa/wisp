@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+scripts/cargo build --release --locked
+app=dist/Wisp.app
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp target/release/Wisp target/Wisp-stripped
+strip -x target/Wisp-stripped
+mv target/Wisp-stripped "$app/Contents/MacOS/Wisp"
+cp macos/Info.plist "$app/Contents/"
+clang -Os -fobjc-arc scripts/icon.m -framework Cocoa -o target/icon
+target/icon
+codesign --force --sign - --options runtime --entitlements macos/Wisp.entitlements "$app"
+codesign --verify --strict "$app"
+ditto -c -k --norsrc --keepParent "$app" dist/Wisp.zip
+du -ah dist

@@ -1,0 +1,77 @@
+name: macOS
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and package for Apple Silicon
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check toolchain and release metadata
+        run: |
+          test "$(uname -m)" = arm64
+          rustup toolchain install stable --profile minimal --component rustfmt
+          rustup override set stable
+          scripts/version
+      - name: Check formatting and run tests
+        run: |
+          scripts/cargo fmt --check
+          scripts/cargo test --locked
+      - name: Build and verify app, archive and installers
+        run: |
+          scripts/build
+          scripts/package
+          ditto -x -k dist/Wisp.zip target/unpacked
+          codesign --verify --strict target/unpacked/Wisp.app
+          diff -r dist/Wisp.app target/unpacked/Wisp.app
+          lipo -verify_arch arm64 dist/Wisp.app/Contents/MacOS/Wisp
+          cd dist
+          shasum -a 256 Wisp.dmg Wisp.pkg Wisp.zip > SHA256SUMS
+          wc -c Wisp.dmg Wisp.pkg Wisp.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wisp-macOS-arm64
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          path: |
+            dist/Wisp.dmg
+            dist/Wisp.pkg
+            dist/Wisp.zip
+            dist/SHA256SUMS
+
+  release:
+    name: Publish a tagged release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Wisp-macOS-arm64
+      - name: Check downloads and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Wisp $GITHUB_REF_NAME" --generate-notes \
+            --notes "For Apple Silicon and macOS 13 or newer. Open Wisp.dmg and drag Wisp to Applications, or use the guided Wisp.pkg installer. The ZIP contains the app alone.
+
+          This community build has an ad-hoc signature. The installers are unsigned and the release is not notarized. Gatekeeper may block downloaded copies. See the README for local build instructions." \
+            Wisp.dmg Wisp.pkg Wisp.zip SHA256SUMS

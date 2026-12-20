@@ -1,0 +1,18 @@
+[package]
+name = "wisp-player"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "Wisp"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.dev]
+panic = "abort"
