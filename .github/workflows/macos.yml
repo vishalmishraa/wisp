@@ -37,8 +37,9 @@ jobs:
           codesign --verify --strict target/unpacked/Wisp.app
           diff -r dist/Wisp.app target/unpacked/Wisp.app
           lipo dist/Wisp.app/Contents/MacOS/Wisp -verify_arch arm64
+          cp docs/Wisp-demo.mp4 dist/
           cd dist
-          shasum -a 256 Wisp.dmg Wisp.pkg Wisp.zip > SHA256SUMS
+          shasum -a 256 Wisp.dmg Wisp.pkg Wisp.zip Wisp-demo.mp4 > SHA256SUMS
           wc -c Wisp.dmg Wisp.pkg Wisp.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -50,6 +51,7 @@ jobs:
             dist/Wisp.dmg
             dist/Wisp.pkg
             dist/Wisp.zip
+            dist/Wisp-demo.mp4
             dist/SHA256SUMS
 
   release:
@@ -74,4 +76,4 @@ jobs:
             --notes "For Apple Silicon and macOS 13 or newer. Open Wisp.dmg and drag Wisp to Applications, or use the guided Wisp.pkg installer. The ZIP contains the app alone.
 
           This community build has an ad-hoc signature. The installers are unsigned and the release is not notarized. Gatekeeper may block downloaded copies. See the README for local build instructions." \
-            Wisp.dmg Wisp.pkg Wisp.zip SHA256SUMS
+            Wisp.dmg Wisp.pkg Wisp.zip Wisp-demo.mp4 SHA256SUMS
