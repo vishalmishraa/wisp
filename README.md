@@ -2,7 +2,9 @@
 
 # Wisp
 
-Watch a tutorial over your editor, dim the video, and click through it to keep typing. Wisp is a small, open-source video player for **Apple Silicon Macs running macOS 13 or later**.
+**186 KB app · 84 KB DMG download** · [v0.2.0](https://github.com/vishalmishraa/wisp/releases/tag/v0.2.0)
+
+Watch a tutorial over your editor, dim the video, and click through it to keep typing. Wisp is an open-source video player for **Apple Silicon Macs running macOS 13 or later**.
 
 [**Download Wisp for Mac**](https://github.com/vishalmishraa/wisp/releases/latest/download/Wisp.dmg) · [Guided installer](https://github.com/vishalmishraa/wisp/releases/latest/download/Wisp.pkg) · [ZIP](https://github.com/vishalmishraa/wisp/releases/latest/download/Wisp.zip) · [22-second demo](https://github.com/vishalmishraa/wisp/releases/latest/download/Wisp-demo.mp4)
 
@@ -58,7 +60,9 @@ Playback depends on the Mac’s built-in codecs. Wisp cannot play every web page
 
 ## How it stays small
 
-The local v0.2.0 app bundle measured **186 KB**. Exact sizes vary by build. Rust handles links, keyboard commands, playback limits and window placement. The release binary uses Rust core. The Objective-C bridge uses AppKit, AVKit and WebKit, so Wisp ships without its own codecs or browser runtime. There are no third-party Rust crates.
+The published v0.2.0 app bundle totals **186,249 bytes** before compression. Its [DMG](https://github.com/vishalmishraa/wisp/releases/download/v0.2.0/Wisp.dmg) is 84 KB, the PKG is 78 KB and the ZIP is 75 KB. Sizes are rounded to the nearest 1,000 bytes.
+
+Rust handles links, keyboard commands, playback limits and window placement. The release binary uses Rust core. The Objective-C bridge uses AppKit, AVKit and WebKit, so Wisp ships without its own codecs or browser runtime. There are no third-party Rust crates.
 
 The App Sandbox allows read-only access to user-selected files and outbound network connections. Wisp has no analytics or history database. Direct streams contact their hosts. YouTube playback uses an ephemeral WebKit session and sends the video ID and start time to YouTube.
 

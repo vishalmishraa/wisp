@@ -71,9 +71,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum --check SHA256SUMS
+          app_kb=$(unzip -l Wisp.zip | awk 'END {if ($1 <= 0) exit 1; printf "%.0f", $1/1000}')
+          dmg_kb=$(wc -c < Wisp.dmg | awk '{printf "%.0f", $1/1000}')
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "Wisp $GITHUB_REF_NAME" --generate-notes \
-            --notes "For Apple Silicon and macOS 13 or newer. Open Wisp.dmg and drag Wisp to Applications, or use the guided Wisp.pkg installer. The ZIP contains the app alone.
+            --notes "**${app_kb} KB app · ${dmg_kb} KB DMG download**
+
+          For Apple Silicon and macOS 13 or newer. Open Wisp.dmg and drag Wisp to Applications, or use the guided Wisp.pkg installer. The ZIP contains the app alone.
 
           This community build has an ad-hoc signature. The installers are unsigned and the release is not notarized. Gatekeeper may block downloaded copies. See the README for local build instructions." \
             Wisp.dmg Wisp.pkg Wisp.zip Wisp-demo.mp4 SHA256SUMS
